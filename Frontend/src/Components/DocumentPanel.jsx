@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient from "../api/apiClient";
+import Toolbar from "./ToolBar";
 
 /**
  * Left panel. Before a file is uploaded, shows a drag & drop dropzone.
@@ -79,9 +80,7 @@ const DocumentPanel = ({
                     </p>
                 </label>
 
-                {error && (
-                    <p className="text-red-500 text-sm mt-3">{error}</p>
-                )}
+                {error && <p className="text-red-500 text-sm mt-3">{error}</p>}
             </div>
         );
     }
@@ -94,25 +93,29 @@ const DocumentPanel = ({
                     <span className="font-medium truncate">{fileName}</span>
                 </div>
 
-                <div className="flex gap-2 shrink-0">
-                    <label className="text-sm px-3 py-1.5 rounded-lg border cursor-pointer hover:bg-gray-50">
-                        Replace
-                        <input
-                            type="file"
-                            accept=".doc,.docx"
-                            className="hidden"
-                            onChange={handleFileUpload}
-                            disabled={uploading}
-                        />
-                    </label>
+                <div className="flex flex-col gap-2 shrink-0">
+                    <Toolbar editorRef={editorRef} />
 
-                    <button
-                        onClick={onExport}
-                        disabled={exporting}
-                        className="text-sm px-4 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                    >
-                        {exporting ? "Exporting..." : "Export"}
-                    </button>
+                    <div className="flex gap-4">
+                        <label className="text-sm text-center px-3 py-1.5 rounded-lg border cursor-pointer hover:bg-gray-50 flex-1">
+                            Replace File
+                            <input
+                                type="file"
+                                accept=".doc,.docx"
+                                className="hidden"
+                                onChange={handleFileUpload}
+                                disabled={uploading}
+                            />
+                        </label>
+
+                        <button
+                            onClick={onExport}
+                            disabled={exporting}
+                            className="text-sm px-4 py-1.5 rounded-lg flex-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                        >
+                            {exporting ? "Exporting..." : "Export"}
+                        </button>
+                    </div>
                 </div>
             </div>
 

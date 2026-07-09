@@ -6,6 +6,7 @@ const model = genAI.getGenerativeModel({
     model: "gemini-2.5-flash",
 });
 
+
 /**
  * Generates plain-text content for a given topic, to be manually
  * copy-pasted into the document editor by the user.
