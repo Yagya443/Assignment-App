@@ -22,6 +22,7 @@ class KeyManager {
     }
 
     getNextModel() {
+        
         const now = Date.now();
 
         for (let i = 0; i < this.keys.length; i++) {
@@ -32,13 +33,16 @@ class KeyManager {
             if (api.cooldownUntil <= now) {
                 this.currentIndex = (index + 1) % this.keys.length;
 
+                
+                console.log(`[KeyManager] Using API key #${index}`);
+                
                 return {
                     model: api.client.getGenerativeModel({
-                        model: "gemini-3.5-flash",
+                        model: "gemini-2.5-flash",
                     }),
                     api,
                 };
-                console.log(`[KeyManager] Using API key #${index}`);
+
 
             }
         }

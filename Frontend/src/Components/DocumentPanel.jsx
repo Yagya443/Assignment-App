@@ -1,15 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import apiClient from "../api/apiClient";
 import Toolbar from "./ToolBar";
 
-/**
- * Left panel. Before a file is uploaded, shows a drag & drop dropzone.
- * The moment upload succeeds, it flips into a plain contentEditable
- * view of the document — no separate "duplicate" step, no toolbar.
- *
- * `editorRef` is attached to the contentEditable div so the parent
- * (DocumentEditorPage) can read its current innerHTML on export.
- */
 const DocumentPanel = ({
     docHtml,
     setDocHtml,
@@ -21,10 +13,8 @@ const DocumentPanel = ({
 }) => {
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState("");
+    const fileInputRef = useRef(null);
 
-    // Only push new HTML into the editable div when the document
-    // actually changes (i.e. on a fresh upload) — never on every
-    // keystroke, or the user's cursor/edits would get wiped out.
     useEffect(() => {
         if (editorRef.current && docHtml) {
             editorRef.current.innerHTML = docHtml;
@@ -53,10 +43,58 @@ const DocumentPanel = ({
             );
         } finally {
             setUploading(false);
-            // Allow re-uploading the same filename later
             e.target.value = "";
         }
     };
+
+    // ── Insert image from device ─────────────────────────────────────────
+    const handleInsertImageClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const insertImageAtCursor = (dataUrl) => {
+        editorRef.current?.focus();
+
+        const img = document.createElement("img");
+        img.src = dataUrl;
+        img.style.maxWidth = "100%";
+
+        const selection = window.getSelection();
+        const hasSelectionInEditor =
+            selection &&
+            selection.rangeCount > 0 &&
+            editorRef.current?.contains(
+                selection.getRangeAt(0).commonAncestorContainer,
+            );
+
+        if (hasSelectionInEditor) {
+            const range = selection.getRangeAt(0);
+            range.deleteContents();
+            range.insertNode(img);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        } else if (editorRef.current) {
+            // No active cursor in the editor (e.g. focus was elsewhere) —
+            // just append the image at the end of the document.
+            editorRef.current.appendChild(img);
+        }
+    };
+
+    const handleImageSelected = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            insertImageAtCursor(reader.result);
+        };
+        reader.readAsDataURL(file);
+
+        e.target.value = "";
+    };
+
+   
 
     // ── Empty state: dropzone ────────────────────────────────────────────
     if (!docHtml) {
@@ -88,34 +126,46 @@ const DocumentPanel = ({
     // ── Populated state: live editable document ──────────────────────────
     return (
         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
-            <div className="flex justify-between items-center mb-4">
-                <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-medium truncate">{fileName}</span>
-                </div>
+            <div className="flex flex-col gap-2 mb-4">
+                <Toolbar editorRef={editorRef} />
 
-                <div className="flex flex-col gap-2 shrink-0">
-                    <Toolbar editorRef={editorRef} />
+                <div className="flex gap-2">
+                    <label className="text-sm text-center px-3 py-1.5 rounded-lg border cursor-pointer hover:bg-gray-50 flex-1">
+                        Replace File
+                        <input
+                            type="file"
+                            accept=".doc,.docx"
+                            className="hidden"
+                            onChange={handleFileUpload}
+                            disabled={uploading}
+                        />
+                    </label>
 
-                    <div className="flex gap-4">
-                        <label className="text-sm text-center px-3 py-1.5 rounded-lg border cursor-pointer hover:bg-gray-50 flex-1">
-                            Replace File
-                            <input
-                                type="file"
-                                accept=".doc,.docx"
-                                className="hidden"
-                                onChange={handleFileUpload}
-                                disabled={uploading}
-                            />
-                        </label>
+                    <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={handleInsertImageClick}
+                        className="text-sm px-3 py-1.5 rounded-lg border hover:bg-gray-50"
+                        title="Insert image from your device"
+                    >
+                        🖼️ Insert Image
+                    </button>
 
-                        <button
-                            onClick={onExport}
-                            disabled={exporting}
-                            className="text-sm px-4 py-1.5 rounded-lg flex-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                        >
-                            {exporting ? "Exporting..." : "Export"}
-                        </button>
-                    </div>
+                    <input
+                        type="file"
+                        accept="image/*"
+                        ref={fileInputRef}
+                        onChange={handleImageSelected}
+                        className="hidden"
+                    />
+
+                    <button
+                        onClick={onExport}
+                        disabled={exporting}
+                        className="text-sm px-4 py-1.5 rounded-lg flex-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                        {exporting ? "Exporting..." : "Export"}
+                    </button>
                 </div>
             </div>
 

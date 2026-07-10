@@ -151,15 +151,7 @@ const Toolbar = ({ editorRef }) => {
             >
                 H1
             </button>
-            <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => runCommand("formatBlock", "H2")}
-                className={btnClass}
-                title="Heading 2"
-            >
-                H2
-            </button>
+           
             <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
